@@ -15,16 +15,46 @@ Public Ribbon As IRibbonUI
 
 
 Private Sub PPTEvent_SlideSelectionChanged(ByVal sldRange As SlideRange)
+    On Error GoTo ErrHandler
     If Ribbon Is Nothing Then Exit Sub
     Ribbon.Invalidate
+    Exit Sub
+ErrHandler:
+    LogVbaError "PPTEvent_SlideSelectionChanged", Err.Number, Err.Description
 End Sub
 
 Private Sub PPTEvent_WindowActivate(ByVal pres As Presentation, ByVal Wn As DocumentWindow)
+    On Error GoTo ErrHandler
     If Ribbon Is Nothing Then Exit Sub
     Ribbon.Invalidate
+    Exit Sub
+ErrHandler:
+    LogVbaError "PPTEvent_WindowActivate", Err.Number, Err.Description
+End Sub
+
+Private Sub PPTEvent_PresentationOpen(ByVal pres As Presentation)
+    On Error GoTo ErrHandler
+    If Ribbon Is Nothing Then Exit Sub
+    Ribbon.Invalidate
+    Exit Sub
+ErrHandler:
+    LogVbaError "PPTEvent_PresentationOpen", Err.Number, Err.Description
+End Sub
+
+Private Sub PPTEvent_NewPresentation(ByVal pres As Presentation)
+    On Error GoTo ErrHandler
+    If Ribbon Is Nothing Then Exit Sub
+    Ribbon.Invalidate
+    Exit Sub
+ErrHandler:
+    LogVbaError "PPTEvent_NewPresentation", Err.Number, Err.Description
 End Sub
 
 Private Sub PPTEvent_WindowSelectionChange(ByVal sel As Selection)
+    On Error GoTo ErrHandler
     If Ribbon Is Nothing Then Exit Sub
     Ribbon.Invalidate
+    Exit Sub
+ErrHandler:
+    LogVbaError "PPTEvent_WindowSelectionChange", Err.Number, Err.Description
 End Sub

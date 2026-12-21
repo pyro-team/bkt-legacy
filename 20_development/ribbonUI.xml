@@ -2,8 +2,8 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" xmlns:nsBktLegacy="https://www.bkt-toolbox.de/legacy" onLoad="ribbonLoaded">
 	<ribbon>
 		<tabs>
-		<!-- 
-			Wenn ThinkCell auf Toolbox-Reiter integriert wird, ist der zweite Tab ggf. schon sichtbar (hängt 
+		<!--
+			Wenn ThinkCell auf Toolbox-Reiter integriert wird, ist der zweite Tab ggf. schon sichtbar (hängt
 			von der Lade-Reihenfolge der AddIns ab).
 			Deswegen wird hier zuerst der zweite Toolbox-Reiter konfiguriert und anschließend der
 			erste Toolbox-Reiter explizit davor eingefügt.
@@ -67,7 +67,7 @@
 						<button id="actStretchLeft" onAction="btnAction" getEnabled="isEnabled" label="Nach links strecken" showLabel="false" size="normal" screentip="Nach links bis zum zuletzt markierten Shape strecken" image="arrange_stretch_left" />
 						<button id="actStretchTop" onAction="btnAction" getEnabled="isEnabled" label="Nach oben strecken" showLabel="false" size="normal" screentip="Nach oben bis zum zuletzt markierten Shape strecken" image="arrange_stretch_top" />
 					</box>
-						
+
 					<box id="stretchBox2" boxStyle="horizontal">
 						<button id="actStretchRight" onAction="btnAction" getEnabled="isEnabled" label="Nach rechts strecken" showLabel="false" size="normal" screentip="Nach rechts bis zum zuletzt markierten Shape strecken" image="arrange_stretch_right" />
 						<button id="actStretchBottom" onAction="btnAction" getEnabled="isEnabled" label="Nach unten strecken" showLabel="false" size="normal" screentip="Nach unten bis zum zuletzt markierten Shape strecken" image="arrange_stretch_bottom" />
@@ -251,7 +251,7 @@
 					<button idMso="PickUpStyle" showLabel="false" size="normal" />
 					<control idMso="FormatPainter" showLabel="false" size="normal" />
 					<!-- passende icons: ShapesMoreShapes, GroupSmartArtQuickStyles -->
-					<button id="actSelectByShape" label="Auswahl von Shapes mit gleicher Form" showLabel="false" onAction="btnAction" getEnabled="isEnabled" size="normal" imageMso="GroupSmartArtQuickStyles" /> 
+					<button id="actSelectByShape" label="Auswahl von Shapes mit gleicher Form" showLabel="false" onAction="btnAction" getEnabled="isEnabled" size="normal" imageMso="GroupSmartArtQuickStyles" />
 					<!-- passende icons: AppointmentColor1, ShapeFillColorPicker -->
 					<button id="actSelectByFill" label="Auswahl von Shapes mit gleichem Hintergrund" showLabel="false" onAction="btnAction" getEnabled="isEnabled" size="normal" imageMso="ControlSpecialEffectFlat"/>
 					<!-- passende icons: BlackAndWhiteBlackWithWhiteFill, ShapeOutlineColorPicker -->
@@ -419,17 +419,17 @@
 						<menuSeparator id="shapes-more-seperator-8" title="Ein-/Ausblenden" />
 						<button id="actShapesHide" label="Shapes verstecken" showLabel="true" screentip="Verstecke alle markierten Shapes (visible=False)" onAction="btnAction" getEnabled="isEnabled" />
 						<button id="actShapesShow" label="Versteckte Shapes einblenden" showLabel="true" screentip="Mache alle versteckten Shapes (visible=False) wieder sichtbar" onAction="btnAction" />
-					</menu>							
+					</menu>
 					<control showLabel="false" size="normal" idMso="ShapeChangeShapeGallery" />
 					<control showLabel="false" size="normal" idMso="CombineShapesMenu" />
 					<control showLabel="false" size="normal" idMso="ObjectEditPoints" />
 				</group>
 				<!-- Alternatives Layout für Formen einfügen/ändern
 								<group id="shapes" label="Formen/Objekte">
-									<box id="shapes-1-v" boxStyle="vertical">    
+									<box id="shapes-1-v" boxStyle="vertical">
 										<gallery showLabel="false" size="normal" idMso="ShapesInsertGallery" />
 										<gallery showLabel="false" size="normal" idMso="ShapeChangeShapeGallery" />
-										<box id="shapes-1-h" boxStyle="horizontal">    
+										<box id="shapes-1-h" boxStyle="horizontal">
 											<menu showLabel="false" size="normal" idMso="CombineShapesMenu" />
 											<toggleButton showLabel="false" size="normal" idMso="ObjectEditPoints" />
 										</box>
@@ -520,7 +520,7 @@
 							<button id="actReplaceKeepSize" label="Ersetzen und Größe erhalten" onAction="btnAction" screentip="Shape ersetzen und Größe erhalten" />
 						</menu>
 					</splitButton></buttonGroup>
-					
+
 					<button idMso="ObjectsAlignLeftSmart" showLabel="false" size="normal" />
 					<button idMso="ObjectsAlignRightSmart" showLabel="false" size="normal" />
 					<button idMso="ObjectsAlignCenterHorizontalSmart" showLabel="false" size="normal" />
@@ -690,6 +690,9 @@
 						<menuSeparator id="info-menu-seperator-2" />
 						<button id="lblxInfo" getLabel="GetLabelValue" onAction="btnAction" />
 						<button id="lblxWebsite" label="www.bkt-toolbox.de/legacy" onAction="btnAction" />
+						<menuSeparator id="info-menu-seperator-3" />
+						<toggleButton id="toggleErrorLogging" label="Logging an/aus" screentip="Enable or disable error logging" getPressed="cbValue_init" onAction="cbValue_onChange" />
+						<button id="showErrorLog" label="Zeige Error-Log" onAction="ShowErrorLog" />
 					</menu>
 					<toggleButton id="toggleMacKeys" label="⇧⌘⌥" getPressed="cbValue_init" screentip="Mac-Tasten de-/aktivieren" onAction="cbValue_onChange" getVisible="isVisibleMac" />
 					<button id="lblxInfo2" label="BKT" screentip="BKT Legacy Toolbox" onAction="btnAction" />

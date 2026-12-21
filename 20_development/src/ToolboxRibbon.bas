@@ -14,27 +14,52 @@ Private LinkTextMargins As Boolean
 
 ' Initialisierung nach dem Laden des Ribbons
 Sub ribbonLoaded(Ribbon As IRibbonUI)
+    Dim errorLoggingSetting As String
+
+    errorLoggingSetting = GetBktSetting("Diagnostics", "ErrorLogging", "0")
+    ErrorLoggingEnabled = (errorLoggingSetting = "1" Or StrComp(errorLoggingSetting, "True", vbTextCompare) = 0 Or StrComp(errorLoggingSetting, "Wahr", vbTextCompare) = 0)
     Set myRibbon = Ribbon
-    
+
     On Error GoTo Err_Handler
-    
+
     ConvertPointsToCentimeters = True
-    
+
     ScaleFrom = msoScaleFromTopLeft
-    
+
     KeysEnabled = IsMacScriptFileAccessible()
-    
+
     AdjustmentValue = 1
     SplitRowsCols = 2
     SplitSep = CentimetersToPoints(0.2)
     LinkTextMargins = False
-    
+
     Set oTrigger = New TriggerInvalidate
     Set oTrigger.Ribbon = myRibbon
-    Set oTrigger.PPTEvent = ActiveWindow.Application
-    
+    Set oTrigger.PPTEvent = Application
+
 Exit Sub
 Err_Handler:
+    LogVbaError "ribbonLoaded", Err.Number, Err.Description
+End Sub
+
+Public Sub ShowErrorLog(control As IRibbonControl)
+    Dim logPath As String
+
+    If Not ErrorLoggingEnabled Then
+        MsgBox "Enable error logging first.", vbInformation, "BKT Legacy error log"
+        Exit Sub
+    End If
+
+    logPath = GetVbaErrorLogPath()
+    If Not LogVbaError("ShowErrorLog", 0, "Test line requested from the Info menu.") Then GoTo ShowPath
+
+    On Error GoTo ShowPath
+    ActivePresentation.FollowHyperlink Address:=logPath, NewWindow:=True
+    Exit Sub
+
+ShowPath:
+    If Len(logPath) = 0 Then logPath = "Could not determine the system temporary folder."
+    MsgBox "Error log: " & logPath, vbInformation, "BKT Legacy error log"
 End Sub
 
 ' Funktion zum Neu-Laden der Ribbon-Werte
@@ -62,11 +87,11 @@ End Sub
 
 Sub GetLabelValue(control As IRibbonControl, ByRef label)
     Dim ctlId As String
-    
+
     On Error GoTo Err_Handler
-    
+
     ctlId = control.Id
-    
+
     Select Case ctlId
     Case "menu-RectCorner"
         label = "Wert " & AdjustmentValue & "/8"
@@ -85,16 +110,16 @@ Sub isEnabled(control As IRibbonControl, ByRef enabled)
     Dim firstShp As Shape
     Dim shapeCount As Long
 '    Dim sldRange As SlideRange
-    
+
     On Error GoTo Err_Handler
-    
+
     ctlId = NormalizeShapePropertyControlId(control.Id)
     Set shpRange = GetActiveShapeRange()
     If Not shpRange Is Nothing Then
         shapeCount = shpRange.Count
         If shapeCount > 0 Then Set firstShp = shpRange(1)
     End If
-    
+
     Select Case ctlId
     Case "actUpdateAgenda", "actRemoveAgenda"
         'Set oAgenda = New ToolboxAgenda
@@ -104,7 +129,7 @@ Sub isEnabled(control As IRibbonControl, ByRef enabled)
         enabled = True
 '        Set sldRange = GetActiveSlideRange()
 '        enabled = Not sldRange Is Nothing
-        
+
     Case Else
         ' Enabled-Status von Selection abhängig
         If shpRange Is Nothing Then
@@ -114,11 +139,11 @@ Sub isEnabled(control As IRibbonControl, ByRef enabled)
             Case "ebVSep", "ebHSep", "actJoinShapesWithText", "actSplitSameWidth", "actSplitSameHeight", "actSplitSwap"
                 ' Enabled bei Selection-Count > 1
                 enabled = (shapeCount > 1)
-                
+
             Case "actHConnect", "actVConnect", "actTextIntoShape"
                 ' Enabled bei Selection-Count = 2
                 enabled = (shapeCount = 2)
-                
+
             Case "actPickupShapeBounds"
                 enabled = (shapeCount > 0)
 
@@ -134,7 +159,7 @@ Sub isEnabled(control As IRibbonControl, ByRef enabled)
                  "cbWordWrap", "cbWordWrap2", "cbAutoSize", "cbAutoSize2", "actCopyShapeTexts", _
                  "toggleTextMarginsEqual"
                 enabled = SelectionContainsTextFrame(shpRange)
-    
+
             Case Else
                 If Left(ctlId, 2) = "eb" Then
                     ' Enabled bei Textboxen, wenn Wert nicht-leer
@@ -152,6 +177,7 @@ Sub isEnabled(control As IRibbonControl, ByRef enabled)
 
 Exit Sub
 Err_Handler:
+    LogVbaError "isEnabled " & ctlId, Err.Number, Err.Description
     enabled = False
 End Sub
 
@@ -162,9 +188,9 @@ End Sub
 Function cbValue_init(control As IRibbonControl, ByRef returnedVal) As Boolean
     Dim shpRange As ShapeRange
     Dim firstShp As Shape
-    
+
     On Error GoTo Err_Handler
-    
+
     Select Case control.Id
     ' RoundCorner
     Case "menu-RectCorner-t1"
@@ -191,7 +217,7 @@ Function cbValue_init(control As IRibbonControl, ByRef returnedVal) As Boolean
     Case "menu-RectCorner-t8"
         returnedVal = (AdjustmentValue = 8)
         Exit Function
-    
+
     ' Locpin
     Case "toggleLocPin1"
         returnedVal = (ScaleFrom = msoScaleFromTopLeft)
@@ -205,11 +231,14 @@ Function cbValue_init(control As IRibbonControl, ByRef returnedVal) As Boolean
     Case "toggleMacKeys"
         returnedVal = KeysEnabled
         Exit Function
+    Case "toggleErrorLogging"
+        returnedVal = ErrorLoggingEnabled
+        Exit Function
     Case "toggleTextMarginsEqual"
         returnedVal = LinkTextMargins
         Exit Function
     End Select
-    
+
     Set shpRange = GetActiveShapeRange()
     If shpRange Is Nothing Then
         returnedVal = False
@@ -226,7 +255,7 @@ Function cbValue_init(control As IRibbonControl, ByRef returnedVal) As Boolean
             returnedVal = (firstShp.LockAspectRatio = msoTrue)
         End Select
     End If
- 
+
 Exit Function
 Err_Handler:
     cbValue_init = returnedVal
@@ -238,9 +267,9 @@ End Function
 Sub cbValue_onChange(control As IRibbonControl, pressed As Boolean)
     Dim shp As Shape
     Dim shpRange As ShapeRange
-    
+
     On Error GoTo Err_Handler
-    
+
     Select Case control.Id
     ' RoundCorner
     Case "menu-RectCorner-t1"
@@ -259,7 +288,7 @@ Sub cbValue_onChange(control As IRibbonControl, pressed As Boolean)
         AdjustmentValue = 7
     Case "menu-RectCorner-t8"
         AdjustmentValue = 8
-    
+
     ' Locpin
     Case "toggleLocPin1"
         ScaleFrom = msoScaleFromTopLeft
@@ -267,17 +296,20 @@ Sub cbValue_onChange(control As IRibbonControl, pressed As Boolean)
         ScaleFrom = msoScaleFromMiddle
     Case "toggleLocPin3"
         ScaleFrom = msoScaleFromBottomRight
-    
+
     Case "toggleMacKeys"
         SetKeysEnabled (pressed)
+    Case "toggleErrorLogging"
+        ErrorLoggingEnabled = pressed
+        Call SaveBktSetting("Diagnostics", "ErrorLogging", IIf(pressed, "1", "0"))
     Case "toggleTextMarginsEqual"
         LinkTextMargins = pressed
-    
+
     Case Else:
         ' Alle Controls die selektierte Shapes benötigen
         Set shpRange = GetActiveShapeRange()
         If shpRange Is Nothing Then Exit Sub
-    
+
         For Each shp In shpRange
             Select Case control.Id
             ' Textboxen
@@ -302,9 +334,9 @@ End Sub
 ' Liefert Wert zu control.id, der in den Ribbon-Textboxen angezeigt wird
 Sub ebPixelValue_init(control As IRibbonControl, ByRef returnedVal)
     Dim shpRange As ShapeRange
-    
+
     On Error GoTo Err_Handler
-    
+
     Select Case control.Id
         ' Split Multiply
         Case "ebSplitRows"
@@ -322,6 +354,7 @@ Sub ebPixelValue_init(control As IRibbonControl, ByRef returnedVal)
 
 Exit Sub
 Err_Handler:
+    LogVbaError "ebPixelValue_init", Err.Number, Err.Description
     returnedVal = ""
 End Sub
 
@@ -331,21 +364,21 @@ Private Function GetEditBoxValueForShapeRange(ByVal ctlId As String, ByVal shpRa
     Dim firstShp As Shape
     Dim shapeCount As Long
     Dim numericValue As Single
-    
+
     On Error GoTo Err_Handler
-    
+
     If shpRange Is Nothing Then
         GetEditBoxValueForShapeRange = ""
         Exit Function
     End If
-    
+
     shapeCount = shpRange.Count
     If shapeCount = 0 Then
         GetEditBoxValueForShapeRange = ""
         Exit Function
     End If
     Set firstShp = shpRange(1)
-    
+
     Select Case ctlId
         ' Objektabstand
         Case "ebVSep"
@@ -360,7 +393,7 @@ Private Function GetEditBoxValueForShapeRange(ByVal ctlId As String, ByVal shpRa
                 returnedVal = shps(2).Left - shps(1).Left - shps(1).Width
                 If returnedVal <> "" And ConvertPointsToCentimeters Then returnedVal = Round(PointsToCentimeters(returnedVal), 2)
             End If
-        
+
         Case Else
             If TryGetShapePropertyValue(firstShp, ctlId, numericValue) Then
                 returnedVal = FormatShapePropertyValue(ctlId, numericValue)
@@ -372,6 +405,7 @@ Private Function GetEditBoxValueForShapeRange(ByVal ctlId As String, ByVal shpRa
 
 Exit Function
 Err_Handler:
+    LogVbaError "GetEditBoxValueForShapeRange", Err.Number, Err.Description
     GetEditBoxValueForShapeRange = ""
 End Function
 
@@ -382,21 +416,21 @@ Sub ebIntValue_onChange(control As IRibbonControl, text As String)
     Dim value As Integer
     Dim shp As Shape
     Dim shpRange As ShapeRange
-    
+
     On Error GoTo Err_Handler
-    
+
     value = CInt(text)
-    
+
     ' Split Multiply
     If control.Id = "ebSplitRows" Then
         SplitRowsCols = Max(2, value)
         myRibbon.Invalidate
         Exit Sub
     End If
-    
+
     Set shpRange = GetActiveShapeRange()
     If shpRange Is Nothing Then Exit Sub
-    
+
     For Each shp In shpRange
         Select Case control.Id
         ' Rotation
@@ -425,20 +459,20 @@ Sub ebPixelValue_onChange(control As IRibbonControl, text As String)
     Dim shpIdx As Integer
     Dim shpRange As ShapeRange
     Dim propertyCtlId As String
-    
+
     On Error GoTo Err_Handler
-    
+
     ' Split Multiply
     If control.Id = "ebSplitSep" Then
         SplitSep = CentimetersToPoints(Max(0, CSng(text)))
         myRibbon.Invalidate
         Exit Sub
     End If
-    
+
     Set shpRange = GetActiveShapeRange()
     If shpRange Is Nothing Then Exit Sub
     propertyCtlId = NormalizeShapePropertyControlId(control.Id)
-    
+
     Select Case propertyCtlId
     Case "ebHSep"
         shps = ShapeRangeSortedByLeft(shpRange)
@@ -447,12 +481,12 @@ Sub ebPixelValue_onChange(control As IRibbonControl, text As String)
     Case Else
         Set shps = shpRange
     End Select
-    
+
     value = ParseShapePropertyInputValue(propertyCtlId, text)
     If RequiresPointConversion(propertyCtlId) Then
         value = CentimetersToPoints(value)
     End If
-    
+
     For shpIdx = 1 To shpRange.Count
         'For Each shp In ActiveWindow.Selection.ShapeRange
         Set shp = shps(shpIdx)
@@ -474,6 +508,7 @@ Sub ebPixelValue_onChange(control As IRibbonControl, text As String)
 
 Exit Sub
 Err_Handler:
+    LogVbaError "ebPixelValue_onChange", Err.Number, Err.Description
 End Sub
 
 ' Funktionen zur Anpassung der Werte durch die Buttons
@@ -492,14 +527,14 @@ Sub ResetPixelValue(control As IRibbonControl)
     Dim shpRange As ShapeRange
     Dim propertyCtlId As String
     Dim newSep As Single
-    
+
     On Error GoTo Err_Handler
     BeginModifierKeySnapshot
-    
+
     Set shpRange = GetActiveShapeRange()
     If shpRange Is Nothing Then GoTo Cleanup
     propertyCtlId = NormalizeShapePropertyControlId(control.Id)
-    
+
     Select Case control.Id
     Case "resHSep"
         shps = ShapeRangeSortedByLeft(shpRange)
@@ -508,7 +543,7 @@ Sub ResetPixelValue(control As IRibbonControl)
     Case Else
         Set shps = shpRange
     End Select
-    
+
     newSep = 0
     If shpRange.Count >= 2 And IsControlKeyDown Then
         Select Case control.Id
@@ -518,7 +553,7 @@ Sub ResetPixelValue(control As IRibbonControl)
             newSep = shps(2).Left - shps(1).Left - shps(1).Width
         End Select
     End If
-    
+
     For shpIdx = 1 To shpRange.Count
         'For Each shp In ActiveWindow.Selection.ShapeRange
         Set shp = shps(shpIdx)
@@ -532,19 +567,20 @@ Sub ResetPixelValue(control As IRibbonControl)
             If Not lastShp Is Nothing Then
                 shp.Left = lastShp.Left + lastShp.Width + newSep
             End If
-        
+
         Case Else
             SetShapeSettingSingle shp, propertyCtlId, 0
         End Select
         Set lastShp = shp
     Next
-    
+
     myRibbon.Invalidate
 
 Cleanup:
     EndModifierKeySnapshot
     Exit Sub
 Err_Handler:
+    LogVbaError "ResetPixelValue", Err.Number, Err.Description
     EndModifierKeySnapshot
 End Sub
 
@@ -564,10 +600,10 @@ Private Sub ChangeValueBy(control As IRibbonControl, ByVal value As Integer)
     Dim firstDelta As Single
     Dim shpRange As ShapeRange
     Dim propertyCtlId As String
-    
+
     On Error GoTo Err_Handler
     BeginModifierKeySnapshot
-    
+
     ptValue = value
     cmValue = value * 0.1
     intValue = value
@@ -580,7 +616,7 @@ Private Sub ChangeValueBy(control As IRibbonControl, ByVal value As Integer)
         cmValue = 2 * cmValue
         intValue = 5 * intValue
     End If
-    
+
     ' Split Multiply
     Select Case control.Id
         Case "incSplitRows", "decSplitRows"
@@ -592,11 +628,11 @@ Private Sub ChangeValueBy(control As IRibbonControl, ByVal value As Integer)
             myRibbon.Invalidate
             GoTo Cleanup
     End Select
-    
+
     Set shpRange = GetActiveShapeRange()
     If shpRange Is Nothing Then GoTo Cleanup
     propertyCtlId = NormalizeShapePropertyControlId(control.Id)
-    
+
     Select Case control.Id
     Case "incHSep", "decHSep"
         shps = ShapeRangeSortedByLeft(shpRange)
@@ -609,7 +645,7 @@ Private Sub ChangeValueBy(control As IRibbonControl, ByVal value As Integer)
         Set shps = shpRange
         oldValue = GetShapeSettingSingle(shps(1), propertyCtlId)
     End Select
-    
+
     Select Case control.Id
     Case "incParPreSep", "decParPreSep", "incParPostSep", "decParPostSep"
         newValue = Max(0, Round(oldValue) + ptValue)
@@ -634,7 +670,7 @@ Private Sub ChangeValueBy(control As IRibbonControl, ByVal value As Integer)
     Case Else
         newValue = CentimetersToPoints(Max(0, Round(PointsToCentimeters(oldValue), 1) + cmValue))
     End Select
-    
+
     firstDelta = newValue - oldValue
     Dim altDown As Boolean
     altDown = IsAltKeyDown
@@ -645,7 +681,7 @@ Private Sub ChangeValueBy(control As IRibbonControl, ByVal value As Integer)
             GoTo Cleanup
         End If
     End If
-    
+
     For shpIdx = 1 To shpRange.Count
         'For Each shp In ActiveWindow.Selection.ShapeRange
         Set shp = shps(shpIdx)
@@ -669,13 +705,14 @@ Private Sub ChangeValueBy(control As IRibbonControl, ByVal value As Integer)
         End Select
         Set lastShp = shp
     Next
-    
+
     myRibbon.Invalidate
 
 Cleanup:
     EndModifierKeySnapshot
     Exit Sub
 Err_Handler:
+    LogVbaError "ChangeValueBy", Err.Number, Err.Description
     EndModifierKeySnapshot
 End Sub
 
@@ -686,17 +723,17 @@ End Sub
 ' Funktioniert auch für Pfeile (Fünfecke)
 Private Function RoundedCornerSize(ByVal shp As Shape, Optional adj As Integer = 1) As Double
     Dim ref As Double
-    
+
     On Error GoTo Err_Handler
-    
+
     'Dim shp As Shape
     'Set shp = ActiveWindow.Selection.ShapeRange(1)
-    
+
     If shp.Adjustments.Count < adj Then
         RoundedCornerSize = 0
         Exit Function
     End If
-    
+
     ' Umrechnung Prozent zu Minimum aus Höhe und Breite bei bekannten Shape-Typen
     If adj = 1 Then
         Select Case shp.AutoShapeType
@@ -721,9 +758,9 @@ End Function
 ' Funktioniert auch für Pfeile (Fünfecke)
 Public Function SetRoundedCornerSize(ByVal shp As Shape, ByVal newValue As Double, Optional adj As Integer = 1)
     Dim ref As Double
-    
+
     On Error GoTo Err_Handler
-    
+
     ' Umrechnung Prozent zu Minimum aus Höhe und Breite bei bekannten Shape-Typen
     If adj = 1 Then
         Select Case shp.AutoShapeType
@@ -1055,7 +1092,7 @@ End Function
 Sub btnAction(control As IRibbonControl)
     Dim oAgenda As ToolboxAgenda
     Dim hasModifierSnapshot As Boolean
-    
+
     On Error GoTo Err_Handler
     hasModifierSnapshot = ButtonActionUsesModifierKeys(control.Id)
     If hasModifierSnapshot Then BeginModifierKeySnapshot
@@ -1067,7 +1104,7 @@ Sub btnAction(control As IRibbonControl)
         SelectShapesByLineType
     Case "actSelectByFill"
         SelectShapesByFillType
-    
+
     ' Objekthoehe/-breite angleichen
     Case "actSameHeight", "actSameHeight2"
         If IsShiftKeyDown Then
@@ -1081,7 +1118,7 @@ Sub btnAction(control As IRibbonControl)
         SetSameHeight "Mean"
     Case "actSameHeightLast"
         SetSameHeight "Last"
-    
+
     Case "actSameWidth", "actSameWidth2"
         If IsShiftKeyDown Then
             SetSameWidth "Min"
@@ -1101,13 +1138,13 @@ Sub btnAction(control As IRibbonControl)
         SwapPositionSize
     Case "actReplaceKeepSize"
         ReplaceKeepSize
-    
+
     ' Horizontaler/Vertikaler Verbinder
     Case "actHConnect"
         AddConnectorShapeLeftRight
     Case "actVConnect"
         AddConnectorShapeTopBottom
-    
+
     ' Texte auf/in Shapes
     Case "actTextIntoShape"
         MoveTextIntoShape
@@ -1119,13 +1156,13 @@ Sub btnAction(control As IRibbonControl)
         AddProtectedSpace
     Case "actAddProtectedNarrowSpace"
         AddProtectedNarrowSpace
-    
+
     ' Texte ersetzen/löschen
     Case "actShapeTextReplace"
         ReplaceAllText
     Case "actShapeTextRemove"
         RemoveAllText
-    
+
     ' Einfügen
 '    Case "actPasteAsPicturePng"
 '        PasteAsPicturePng
@@ -1133,7 +1170,7 @@ Sub btnAction(control As IRibbonControl)
         PasteOnSlides
     Case "actPasteAndReplace"
         PasteAndReplace
-        
+
     ' Aufräumen
     Case "actCleanAuthor"
         CleanAuthor
@@ -1141,29 +1178,29 @@ Sub btnAction(control As IRibbonControl)
         CleanUnusedDesigns
     Case "actCleanSlideMasters"
         CleanSlideMasters
-    
+
     ' Shapes ein/ausblende
     Case "actShapesHide"
         HideShapes
     Case "actShapesShow"
         ShowShapes
-    
+
     ' Objekte zerlegen/zusammenführen
     Case "actSplitShapeByParagraphs"
         SplitShapeByParagraphs
     Case "actJoinShapesWithText"
         JoinShapesWithText
-        
+
     'Sticker
     Case "actSticker"
         AddSticker
     Case "actStickerTopCenter"
         AddSticker "top-center"
-        
+
     'Process
     Case "actProcessAdd"
         AddProcessShapes
-    
+
     ' Slides / Templates
     Case "actSlideNumbering"
         ToggleSlideNumbering
@@ -1171,7 +1208,7 @@ Sub btnAction(control As IRibbonControl)
         ShowTemplateDialog
     Case "actThemeApply"
         ApplyThemeFromFile
-    
+
     ' Agenda
     Case "actCreateAgendaTextBox"
         Set oAgenda = New ToolboxAgenda
@@ -1185,7 +1222,7 @@ Sub btnAction(control As IRibbonControl)
     Case "actRemoveAgenda"
         Set oAgenda = New ToolboxAgenda
         oAgenda.RemoveAgenda
-    
+
     ' Sprache
     Case "actLangDe", "actLangDe2"
         setLanguage msoLanguageIDGerman
@@ -1193,17 +1230,17 @@ Sub btnAction(control As IRibbonControl)
         setLanguage msoLanguageIDEnglishUS
     Case "actLangEnUk", "actLangEnUk2"
         setLanguage msoLanguageIDEnglishUK
-    
+
     ' Slide-Selection
     Case "btnSendSelectionAsAttachment"
         SendEmailFromSlideSelection
     Case "btnSelectedSlidesSaveAs"
         CreatePresentationFromSlideSelection
-    
+
     ' Text
     Case "textMarginZero"
         TextMarginZero
-    
+
     ' Multiply Split
     Case "actSplitHorizontal"
         SplitShapes SplitRowsCols, SplitSep
@@ -1213,7 +1250,7 @@ Sub btnAction(control As IRibbonControl)
         MultiplyShapes SplitRowsCols, SplitSep
     Case "actMultiplyVertical"
         MultiplyShapes SplitRowsCols, SplitSep, True
-    
+
     ' Arrange
     Case "actArrangeTop"
         ArrangeByLast 1
@@ -1241,7 +1278,7 @@ Sub btnAction(control As IRibbonControl)
         ApplyPickedShapePosition
     Case "actApplyShapeSize"
         ApplyPickedShapeSize
-    
+
     ' Info
     Case "lblxInfo", "lblxInfo2"
         If MsgBox("BKT Legacy Toolbox v" & BKT_LEGACY_VERSION & vbCrLf & vbCrLf & "Website jetzt ˆffnen?", vbYesNo + vbQuestion, "BKT Legacy Toolbox") = vbYes Then
@@ -1249,9 +1286,9 @@ Sub btnAction(control As IRibbonControl)
         End If
     Case "lblxWebsite"
         OpenUrl "https://www.bkt-toolbox.de/legacy"
-    
+
     End Select
-    
+
     myRibbon.Invalidate
 
 Cleanup:
@@ -1285,8 +1322,8 @@ Sub GetThinkCellMenuContent(control As IRibbonControl, ByRef xmlStr)
 '        Debug.Print Application.CommandBars(i).Name
 '    Next
 '    Debug.Assert False
-    
-    
+
+
 '    xmlStr = "<menu xmlns=""http://schemas.microsoft.com/office/2009/07/customui"" xmlns:tc=""thinkcell.addin"">" & vbNewLine & _
 '             "<button idQ=""tc:btnPastePlainText"" />" & vbNewLine & _
 '             "<gallery idQ=""tc:galCharts"" />" & vbNewLine & _
@@ -1297,11 +1334,9 @@ Sub GetThinkCellMenuContent(control As IRibbonControl, ByRef xmlStr)
 '             "<control idQ=""tc:btnSameHeight"" />" & vbNewLine & _
 '             "<button id=""xxbutton1"" label=""Button 1"" />" & vbNewLine & _
 '             "</menu>"
-    
+
 '    xmlStr = "<menu xmlns=""http://schemas.microsoft.com/office/2009/07/customui"">" & vbNewLine & _
 '             "<button id=""xxbutton2"" label=""Button 2"" />" & vbNewLine & _
 '             "<button id=""xxbutton3"" label=""Button 3"" />" & vbNewLine & _
 '             "</menu>"
 End Sub
-
-

@@ -3,17 +3,16 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PPTM_FILE="$SCRIPT_DIR/BKT-Legacy.pptm"
-TEMP_ZIP="$SCRIPT_DIR/temp.zip"
-UNZIP_DIR="$SCRIPT_DIR/unzipped"
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+TEMP_ZIP="$WORK_DIR/input.zip"
+UNZIP_DIR="$WORK_DIR/unzipped"
 CUSTOMUI_XML="$UNZIP_DIR/customUI/customUI14.xml"
 CUSTOMUI_RELS="$UNZIP_DIR/customUI/_rels/customUI14.xml.rels"
 CUSTOMUI_IMAGES_DIR="$UNZIP_DIR/customUI/images"
 IMAGE_REL_TYPE="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image"
 
 cd "$SCRIPT_DIR"
-
-# Alte temporäre Artefakte entfernen
-rm -rf "$UNZIP_DIR" "$TEMP_ZIP"
 
 # PowerPoint-Datei entpacken
 echo "PowerPoint-Datei entpacken..."

@@ -21,7 +21,10 @@ Public Function GetActiveShapeRange() As ShapeRange
 '    End If
 '    Exit Function
 
+    Exit Function
+
 ErrHandler:
+    LogVbaError "GetActiveShapeRange", Err.Number, Err.Description
 End Function
 
 Public Function GetActiveShapeCount() As Long
