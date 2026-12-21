@@ -2,7 +2,7 @@ Attribute VB_Name = "Helpers"
 Option Explicit
 
 Public ScaleFrom As MsoScaleFrom
-Public Const BKT_LEGACY_VERSION As String = "1.7.0"
+Public Const BKT_LEGACY_VERSION As String = "1.7.1"
 Private Const BKT_SETTINGS_APP_NAME As String = "BKT-Legacy"
 Public ErrorLoggingEnabled As Boolean
 

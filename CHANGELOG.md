@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.7.1] - 2026-12-21
+
+### Improvements
+
+- Added configurable error logging with controls to enable logging and open the error log.
+- Saved the selected location pin setting between PowerPoint sessions.
+
+### Bug Fixes
+
+- Fixed splitting shapes that contain empty paragraphs.
+- Fixed allowing negative values for first-line paragraph indents.
+
 ## [1.7.0] - 2026-05-15
 
 ### New Features
