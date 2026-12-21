@@ -15,6 +15,7 @@ Private LinkTextMargins As Boolean
 ' Initialisierung nach dem Laden des Ribbons
 Sub ribbonLoaded(Ribbon As IRibbonUI)
     Dim errorLoggingSetting As String
+    Dim locPinSetting As String
 
     errorLoggingSetting = GetBktSetting("Diagnostics", "ErrorLogging", "0")
     ErrorLoggingEnabled = (errorLoggingSetting = "1" Or StrComp(errorLoggingSetting, "True", vbTextCompare) = 0 Or StrComp(errorLoggingSetting, "Wahr", vbTextCompare) = 0)
@@ -24,7 +25,15 @@ Sub ribbonLoaded(Ribbon As IRibbonUI)
 
     ConvertPointsToCentimeters = True
 
-    ScaleFrom = msoScaleFromTopLeft
+    locPinSetting = GetBktSetting("General", "LocPin", "1")
+    Select Case locPinSetting
+    Case "2"
+        ScaleFrom = msoScaleFromMiddle
+    Case "3"
+        ScaleFrom = msoScaleFromBottomRight
+    Case Else
+        ScaleFrom = msoScaleFromTopLeft
+    End Select
 
     KeysEnabled = IsMacScriptFileAccessible()
 
@@ -292,10 +301,13 @@ Sub cbValue_onChange(control As IRibbonControl, pressed As Boolean)
     ' Locpin
     Case "toggleLocPin1"
         ScaleFrom = msoScaleFromTopLeft
+        Call SaveBktSetting("General", "LocPin", "1")
     Case "toggleLocPin2"
         ScaleFrom = msoScaleFromMiddle
+        Call SaveBktSetting("General", "LocPin", "2")
     Case "toggleLocPin3"
         ScaleFrom = msoScaleFromBottomRight
+        Call SaveBktSetting("General", "LocPin", "3")
 
     Case "toggleMacKeys"
         SetKeysEnabled (pressed)
