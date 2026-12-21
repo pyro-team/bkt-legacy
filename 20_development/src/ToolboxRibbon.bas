@@ -792,7 +792,7 @@ Private Function ParseShapePropertyInputValue(ByVal controlID As String, ByVal t
     controlID = NormalizeShapePropertyControlId(controlID)
 
     Select Case controlID
-    Case "ebHSep", "ebVSep", "ebRectCorner"
+    Case "ebHSep", "ebVSep", "ebRectCorner", "ebParIndentFirst"
         ParseShapePropertyInputValue = CSng(text)
     Case Else
         ParseShapePropertyInputValue = Max(0, CSng(text))
